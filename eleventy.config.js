@@ -1,3 +1,4 @@
+import { needsBy } from "./scripts/utils/author-line.js";
 import { readdirSync, readFileSync, existsSync, mkdirSync, copyFileSync, statSync } from "fs";
 import { execSync } from "child_process";
 import sharp from "sharp";
@@ -157,6 +158,7 @@ export default async function (eleventyConfig) {
   }
   // Favicons — generated at build time by scripts/generate-favicons.js into src/
   eleventyConfig.addPassthroughCopy({ [`${SRC}/favicon.png`]: "favicon.png" });
+  eleventyConfig.addPassthroughCopy({ [`${SRC}/favicon.ico`]: "favicon.ico" });
   eleventyConfig.addPassthroughCopy({
     [`${SRC}/apple-touch-icon.png`]: "apple-touch-icon.png",
   });
@@ -201,6 +203,8 @@ export default async function (eleventyConfig) {
   // | mdplain — the words of inline markdown, no syntax (`A [Redwood](https://…) Project` →
   // `A Redwood Project`), for places that show text: search metadata, attributes.
   eleventyConfig.addFilter("mdplain", (str) => stripInlineMarkdown(String(str ?? "")).trim());
+  // | needsBy — whether an author line reads "By <author>" or stands as written (scripts/utils/author-line.js).
+  eleventyConfig.addFilter("needsBy", needsBy);
 
   // The markdown-it setup lives in one place, shared with the live visualizer
   // editor, so a note renders the same in both hosts (scripts/utils/markdown-setup.js).
