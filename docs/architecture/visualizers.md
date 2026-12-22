@@ -205,7 +205,7 @@ needs a pure renderer.
 
 **Conforming** (`parser.js` + `renderer.js`): `card-preview`, `image-grid`, `image-text`,
 `photo-grid`, `quotes-stack`, `scene-nav`, `services`, `slideshow`, `testimonials`,
-`heading-and-paragraph`, **`collection`** (2026-07-27). `foldable` (2026-10-26) produces all
+`heading-and-paragraph`, **`collection`** (2026-07-27), `timeline` (2026-12-16). `foldable` (2026-10-26) produces all
 of its markup at build time from pure functions too (`fold-headings.js`, `peek.js`); its
 `browser.js` only opens folds around a `#hash` target.
 

@@ -196,8 +196,7 @@ Container settings (e.g., `time=3s`) are parsed at build time by `renderer.js` a
 - `index.js` replaces ` ```graph ` code fences with `<div class="graph-visualizer" data-graph-settings='…'>` (precise inline placement)
 - `browser.js` fetches `graph.json` + `graph-settings.json` at runtime, renders a force-directed canvas graph
 
-**Future examples:**
-- Timeline: code fence parses timeline entries → JSON, runtime renders interactive timeline
+**Timeline** (built 2026-12-16) turned out not to need a runtime: its ```` ```timeline ```` fence is parsed and drawn at build time (`lib/visualizers/timeline/`), so it is a build-time visualizer, not a hybrid.
 
 ---
 

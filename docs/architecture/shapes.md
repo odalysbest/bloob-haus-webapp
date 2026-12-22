@@ -655,6 +655,7 @@ Similarly, any color that a theme might want to vary per-use should be its own n
 | `slideshow` | build-time | ✓ | — | — |
 | `tags` | hybrid | Partial | — | Missing `schema.md` |
 | `testimonials` | hybrid | Partial | — | — |
+| `timeline` | build-time (code fence) | ✓ (2026-12-16) | — | Reads the Obsidian Timeline plugin's ```` ```timeline ```` syntax (three `+` lines per event: date, title, body) and draws a vertical timeline as real text, no script. Pure `parser.js` + `renderer.js`. The plugin's `[line-N, body-N]` colour classes are read but not drawn yet. A helper inside a note, so no outside of its own. Built by odalys. |
 | `vinyl-sleeve` | template with `closed.html` | ✓ | — | A record sleeve with its record inside: the sleeve turns, the record slides out, and the page with its music video opens below. |
 
 ## User-authored shapes & the marketplace (2026-07-07 — direction settled, mostly not built)

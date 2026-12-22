@@ -1,0 +1,13 @@
+{
+  "name": "timeline",
+  "type": "build-time",
+  "activation": "code-fence",
+  "trigger": "timeline",
+  "description": "Draws a ```timeline block (the Obsidian Timeline plugin's syntax: three + lines per event, date, title, body) as a vertical timeline. Built at build time, so it is real text with no script.",
+  "authors": ["odalys"],
+  "detect": {
+    "selectors": [
+      ".timeline-visualizer"
+    ]
+  }
+}

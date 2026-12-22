@@ -1,0 +1,81 @@
+/* timeline: a vertical line with a dot per event. Theme tokens only. Every rule is scoped to
+   .timeline-visualizer so a container's prose styles (list bullets, margins) don't reach in. */
+
+.timeline-visualizer {
+  margin-top: var(--spacing-md, 1.5rem);
+  margin-bottom: var(--spacing-md, 1.5rem);
+}
+
+.timeline-visualizer .timeline {
+  list-style: none;
+  margin: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 1.75rem;
+  padding-right: 0;
+  position: relative;
+}
+
+/* the line */
+.timeline-visualizer .timeline::before {
+  content: "";
+  position: absolute;
+  top: 0.4rem;
+  bottom: 0.4rem;
+  left: 0.45rem;
+  width: 2px;
+  background: var(--accent-color);
+  opacity: 0.35;
+  border-radius: 1px;
+}
+
+.timeline-visualizer .timeline__event {
+  position: relative;
+  margin: 0;
+  padding-bottom: var(--spacing-sm, 1rem);
+}
+
+.timeline-visualizer .timeline__event:last-child {
+  padding-bottom: 0;
+}
+
+/* the dot */
+.timeline-visualizer .timeline__event::before {
+  content: "";
+  position: absolute;
+  left: -1.75rem;
+  top: 0.3rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--bg-color);
+  border: 2px solid var(--accent-color);
+  box-sizing: border-box;
+}
+
+.timeline-visualizer .timeline__event::marker {
+  content: none;
+}
+
+.timeline-visualizer .timeline__date {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.85em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--accent-color);
+}
+
+.timeline-visualizer .timeline__title {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.timeline-visualizer .timeline__body {
+  margin: 0.25rem 0 0;
+  font-family: var(--font-body);
+  color: var(--text-light, var(--text-color));
+  line-height: 1.55;
+}
