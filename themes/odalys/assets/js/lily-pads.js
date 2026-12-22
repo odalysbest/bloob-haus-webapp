@@ -23,6 +23,7 @@
   var PAD_GAP = 26;        // space between pads, and around the profile
   var EDGE = 18;           // space from the screen's edges
   var NOTCH = 0.16;        // half-width of the notch, in radians
+  var SIDE_REACH = 1.0;    // how far round to the sides pads may curve, in radians from straight down
 
   var ROUND = 2;           // pad shape: 2 = an ellipse; on phones 4, squarer, so its rows stay wide
 
@@ -230,25 +231,81 @@
       placed.push({ x: W / 2, y: y, R: R, p: p });
     }
 
-    shown.forEach(function (p, idx) {
-      var R = Math.max(p.w, p.h) / 2, best = null;
-      if (narrow) { stack(p, R); return; }
-      // walk outward from the profile; at each distance try straight below first, then
-      // further and further round to each side (never above the profile's middle)
-      for (var r = 30; r < 4000 && !best; r += 12) {
-        for (var s = 0; s < 34 && !best; s++) {
-          var a = Math.PI / 2 + (s % 2 ? 1 : -1) * Math.ceil(s / 2) * (Math.PI / 36);
-          if (a < Math.PI / 18 || a > Math.PI - Math.PI / 18) continue;
-          var x = C.x + Math.cos(a) * (r + cw / 2), y = C.y + Math.sin(a) * (r + ch / 2);
-          if (x - p.w / 2 < EDGE || x + p.w / 2 > W - EDGE) continue;
-          var box = { x: x - p.w / 2, y: y - p.h / 2, w: p.w, h: p.h };
-          if (keep.some(function (k) { return clash(box, k); })) continue;
-          if (placed.some(function (q) { return Math.hypot(q.x - x, q.y - y) < q.R + R + PAD_GAP; })) continue;
-          best = { x: x, y: y, R: R, p: p };
+    // Pads rising up beside the profile look right in pairs (one each side); a lone one looks
+    // lopsided. So place once, and if an odd number rose, place again with the smallest of them
+    // kept below the profile.
+    var rises = function (q) { return q.y - q.p.h / 2 < floor; };
+    var low = [];
+    function place() {
+      placed.length = 0;
+      shown.forEach(function (p) {
+        var R = Math.max(p.w, p.h) / 2, best = null;
+        if (narrow) { stack(p, R); return; }
+        // every free spot below and beside the profile, on a 12px grid; the pad takes the one
+        // closest to the middle just under the profile, so pads settle side by side where there's
+        // room and curve up the sides at most SIDE_REACH from straight down
+        var A = { x: C.x, y: floor }, bestD = Infinity;
+        for (var y = C.y; y < floor + 3000; y += 12) {
+          if (y - p.h / 2 > floor + 3000) break;
+          if (low.indexOf(p) >= 0 && y - p.h / 2 < floor) continue;
+          var dy = y - A.y;
+          if (dy * dy >= bestD) break;            // only further from here on down
+          for (var x = EDGE + p.w / 2; x <= W - EDGE - p.w / 2; x += 12) {
+            var d = (x - A.x) * (x - A.x) + dy * dy;
+            if (d >= bestD) continue;
+            if (Math.atan2(Math.abs(x - C.x), y - C.y) > SIDE_REACH) continue;
+            var box = { x: x - p.w / 2, y: y - p.h / 2, w: p.w, h: p.h };
+            if (keep.some(function (k) { return clash(box, k); })) continue;
+            if (placed.some(function (q) { return Math.hypot(q.x - x, q.y - y) < q.R + R + PAD_GAP; })) continue;
+            best = { x: x, y: y, R: R, p: p }; bestD = d;
+          }
         }
-      }
-      if (best) placed.push(best); else stack(p, R);
-    });
+        if (best) placed.push(best); else stack(p, R);
+      });
+    }
+    // When every pad showing fits in one row under the profile (often, after filtering), lay them
+    // out as one centred row: biggest in the middle, the others alternating either side, the
+    // middle dipping a little lower, like a smile.
+    function oneRow() {
+      var total = shown.reduce(function (n, p) { return n + p.w; }, 0) + PAD_GAP * (shown.length - 1);
+      if (narrow || shown.length < 2 || total > W - 2 * EDGE) return false;
+      var order = [];
+      shown.forEach(function (p, i) { if (i % 2) order.push(p); else order.unshift(p); });
+      if (shown.length % 2 === 0) order.reverse();
+      var x = W / 2 - total / 2, mid = (order.length - 1) / 2;
+      placed.length = 0;
+      order.forEach(function (p, i) {
+        var dip = 28 * (1 - Math.min(1, Math.abs(i - mid) / Math.max(1, mid)));
+        placed.push({ x: x + p.w / 2, y: floor + dip + p.h / 2, R: Math.max(p.w, p.h) / 2, p: p });
+        x += p.w + PAD_GAP;
+      });
+      return true;
+    }
+    if (oneRow()) shown = [];
+    else place();
+    for (var tries = 0; tries < shown.length; tries++) {
+      var risen = placed.filter(rises);
+      if (risen.length % 2 === 0) break;
+      low.push(risen[risen.length - 1].p);
+      place();
+    }
+
+    // centre the pads as a group under the profile, as far as they can go without touching it
+    if (!narrow && placed.length) {
+      var minX = Math.min.apply(null, placed.map(function (q) { return q.x - q.p.w / 2; }));
+      var maxX = Math.max.apply(null, placed.map(function (q) { return q.x + q.p.w / 2; }));
+      var want = W / 2 - (minX + maxX) / 2;
+      want = Math.max(EDGE - minX, Math.min(W - EDGE - maxX, want));
+      [1, 0.75, 0.5, 0.25, 0].some(function (f) {
+        var dx = want * f;
+        var ok = placed.every(function (q) {
+          var box = { x: q.x + dx - q.p.w / 2, y: q.y - q.p.h / 2, w: q.p.w, h: q.p.h };
+          return !keep.some(function (k) { return clash(box, k); });
+        });
+        if (ok) placed.forEach(function (q) { q.x += dx; });
+        return ok;
+      });
+    }
 
     // shift everything so the highest thing sits at the top of the field
     var top = Math.min(C.y - ch / 2, Math.min.apply(null, placed.map(function (q) { return q.y - q.p.h / 2; }).concat([Infinity])));
