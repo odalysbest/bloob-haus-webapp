@@ -212,6 +212,9 @@
     ROUND = narrow ? 4 : 2;
     var maxRx = Math.max(110, W / 2 - EDGE - PAD_IN - 8);
 
+    // Show every pad before measuring: a pad hidden by the last filter would measure its marbles
+    // as zero-sized and lay them on top of each other. Empty pads are hidden again just below.
+    pads.forEach(function (p) { p.el.classList.remove("is-filtered-out"); });
     var shown = pads.filter(function (p) {
       var ok = arrange(p, maxRx);
       p.el.classList.toggle("is-filtered-out", !ok);
