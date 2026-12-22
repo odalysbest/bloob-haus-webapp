@@ -1,17 +1,13 @@
-# odalys theme (forked from melt)
-# Starting point: melt's soft gradient look — purple-mauve background, handwritten
-# headings, bubble navigation. Customize freely; this is odalys's own copy.
-# Built for: odalys.bloob.haus
-
+# odalys theme: a copy of Leon's bloob-haus-26, to experiment on.
+# Forked from themes/bloob-haus-26 at commit 45997e0 (2026-12-16). To see what Leon changed since:
+#   git diff 45997e0 -- themes/bloob-haus-26
 name: odalys
 version: "0.1.0"
-description: "Odalys's personal theme, forked from melt (soft gradient + bubble navigation)."
-
+# The base every haus starts from (docs/superpowers/specs/2026-11-02-base-haus-design.md).
+# objects: true lets the engine draw template shapes (note, marble, ...) on this theme.
+objects: true
 visualizer_defaults:
-  bubble-nav: true
-  folder-preview: true
-
+  latex: true
+  graph: true
 feature_defaults:
   image_zoom: true
-  backlinks: false
-  rss: false

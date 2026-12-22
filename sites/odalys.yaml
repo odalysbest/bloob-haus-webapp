@@ -23,10 +23,10 @@ content:
   repo: "odalysbest/<vault-repo>"
   branch: "main"
 
-# Theme. Forked from `melt` into `themes/odalys/` so this site can be customized
-# without touching melt (a live client theme — editing it in place would let
-# upstream melt changes reshape this site, and local changes leak into a client's).
-# To pull future melt improvements, diff themes/melt against themes/odalys by hand.
+# Theme. My own copy of Leon's bloob-haus-26 in themes/odalys/, to experiment on.
+# His later theme changes no longer arrive by themselves: themes/odalys/theme.yaml names the
+# commit it was copied from, so `git diff <commit> -- themes/bloob-haus-26` shows what's new.
+# To go back to his theme as-is: theme: "bloob-haus-26".
 theme: "odalys"
 
 # URL slug strategy: preserve-case keeps original filename casing, spaces → hyphens

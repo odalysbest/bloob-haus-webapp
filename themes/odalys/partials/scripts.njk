@@ -1,5 +1,36 @@
-{# Visualizer scripts #}
+{# What each kind of object is (the shapes' own descriptions), for the search #}
+<script type="application/json" id="bloob-shape-about">{% bloobShapeAbout %}</script>
+{# Internal link pills + bloob-object icons (client-side, reads graph.json) #}
+<script src="{{ '/assets/js/internal-links.js' | url }}"{% if site.features.link_icons %} data-link-icons{% endif %}></script>
+
+{# The engine's toolbox: opening, remembering, arrival, light (lib/visualizers/_engine) #}
+<script src="{{ '/assets/js/bloob-engine.js' | url }}"></script>
+{# The background's warm dots near the cursor or a finger #}
+<script src="{{ '/assets/js/world.js' | url }}"></script>
+{# Water: hovering a marble leaves ripples on the background (odalys) #}
+<script src="{{ '/assets/js/water.js' | url }}" defer></script>
+{# Light moving through the water: caustics (odalys) #}
+<script src="{{ '/assets/js/light.js' | url }}" defer></script>
+{# Sections as lily pads round the profile (odalys); before the filter, which reads the pads #}
+<script src="{{ '/assets/js/lily-pads.js' | url }}" defer></script>
+{# Filter buttons for a page's marbles, from a ::: marble-filter block (odalys) #}
+<script src="{{ '/assets/js/marble-filter.js' | url }}" defer></script>
+{# ```mermaid diagrams, drawn as Obsidian draws them (odalys) #}
+<script src="{{ '/assets/js/mermaid.js' | url }}" defer></script>
+
+{# Visualizer scripts (auto-generated from lib/visualizers/) #}
 <!--bloob:visualizer-js-->
+
+{% if site.features.external_links_new_tab != false %}
+<script>
+  document.querySelectorAll('main a[href^="http"]').forEach(function(a) {
+    if (!a.hostname || a.hostname !== location.hostname) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener');
+    }
+  });
+</script>
+{% endif %}
 
 {% include "partials/photoswipe-scripts.njk" %}
 {% include "partials/iframe-resize.njk" %}
