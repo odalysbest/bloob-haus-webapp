@@ -14,6 +14,109 @@ Newest entries at the top.
 
 ---
 
+## 2026-12-22 — lily pads, take two: below the profile, as real leaves
+Moved the pads below the profile (biggest straight below, the rest curving out to the sides) and drew
+them as leaves instead of dashed outlines: an SVG radial gradient, veins, a rim, a sheen and a blurred
+shadow, all coloured from `--pad-*` tokens so day and night each have their own greens.
+
+## 2026-12-21 — sections as lily pads round the profile
+Each homepage section now floats on a lily pad: a dashed SVG outline (a wobbly circle with a notch,
+seeded from the heading), with the marbles laid in rows inside it, sized to fit. Pads are packed round
+the profile biggest-first; phones stack them. Ripples now start from a pad's outline (water.js got a
+small `bloobWater.ripple(points)` hook) instead of from the marbles. All theme-local
+(`themes/odalys/assets/js/lily-pads.js`), and the page is still a plain column without script.
+Two traps worth knowing: a heading inside an absolutely-positioned box stretches to the box's width,
+so measuring it and then sizing the box to it grows forever (`width: max-content` fixed it); and a pad's
+square box blocked clicks on the filter until only the drawn shape took the cursor.
+
+## 2026-12-21 — "In this post" legends, and same-page heading links don't work on the site
+Added a short legend (an `> [!abstract] In this post` callout listing each section with one line) to the
+top of my seven geography discussion posts. I wanted each entry to link to its section, but same-page
+heading links don't survive the build: the wiki-link pattern needs a note name before `#`, so
+`[[#Heading]]` is left as literal text, and rendered headings have no `id` to jump to anyway. So the
+legends are plain text. **Suggestion:** support `[[#Heading]]` (and give headings ids) — Obsidian users
+write these all the time.
+
+## 2026-12-21 — back to a centred column; dragged marbles overlapped after filtering
+After trying the profile in the upper right with rings, rows, and curved rows, I went back to a simple
+centred column: profile, then filter, then sections (sorted by marble count, which I kept). Bug found on
+the way: marbles in a room can be dragged (`lib/visualizers/_engine/room-play.js`), and a dragged marble
+keeps its offset forever (`data-dx`/`data-dy` + a transform). Filtering moves the marbles into new slots,
+so a dragged one lands on a neighbour. My filter now sends dragged marbles home before it re-flows.
+**Suggestion:** anything that re-lays-out a room (filtering, sorting, a resize that changes columns)
+probably wants the same reset, so it might belong in room-play itself.
+
+## 2026-12-20 — homepage in rings, a book review with a Mermaid figure, and a dollar-sign surprise
+Moved the profile + filter to the upper right and laid the sections out in rings around it
+(`radial-layout.js`, wide screens only; later swapped for "smart rows": the profile floats right with
+`shape-outside: ellipse()`, and the marbles are inline, so each row stops at the curve — an arc with no
+script. Gotcha: `.fp-seo-wrapper` is `display:flex`, and a flex box steps aside from a float for its whole
+height, so it had to become a block for the rows to wrap the curve). Then: sections sorted by marble count (in `marble-filter.js`, page only), and rows
+justified so they reach the profile's edge — which needed a space between marbles (the built HTML has
+none, and justify only stretches spaces) and the last row of a multi-row section justified too. Fitting a long section on one ring took a few rounds; the fix
+that worked is a "snake": rings alternate direction so a section that runs over carries on where it
+stopped. Made my book review a marble; its figure is a ```` ```mermaid ```` flowchart, which Obsidian
+draws natively but the builder had no support for, so the theme now loads Mermaid from a CDN on pages
+that need it. **Surprise:** "$30 to $50 million" in the review renders as KaTeX maths. The `latex`
+visualizer pairs any two `$` signs; Obsidian only treats `$...$` as maths when there's no space just
+inside the dollars. **Suggestion:** match Obsidian's rule in `lib/visualizers/latex/` (note-first: the
+site should read a note the way Obsidian does).
+
+## 2026-12-20 — profile + caption on the homepage, and filter buttons for the marbles
+Wanted a profile picture with a caption at the top, and filter buttons like Leon's site (Discussion /
+Project / Misc, plus tags). I couldn't see what Leon's filter is: leons.bloob.haus blocks automated
+fetches, and I found no filter-buttons feature for marbles in the repo (the `search` shape has tag chips,
+but for search results). So it's built in my theme: a `::: profile` block (pure CSS: first image becomes
+a round avatar) and a `::: marble-filter` block that `marble-filter.js` turns into buttons, reading each
+page's tags from `/graph.json`. Kinds are just tags (`#discussion`, `#project`); misc = neither.
+**Two things worth knowing for others:** graph.json nodes carry no `tags` field (the page→tag links are
+there instead), so `collection`'s `data-fp-tags` is empty on most sites; and an unknown `::: name` block
+renders as `<section class="name">`, which makes it an easy, note-first hook for theme-only features.
+
+## 2026-12-16 — copied bloob-haus-26 into my own theme, and added water
+Copied `themes/bloob-haus-26` over my old melt copy in `themes/odalys/` to experiment. This time I
+wrote the commit it was copied from into `theme.yaml` as a comment, so `git diff <commit> --
+themes/bloob-haus-26` shows what Leon changed later (the fix for the drift from my melt fork). Then added
+`assets/js/water.js`: a small ripple simulation drawn with WebGL into the `.world` background, so
+hovering a marble leaves ripples. bloob-haus-26's layered `.world` background made this easy: one more
+layer, no template changes beyond a script tag.
+
+## 2026-12-16 — two notes titled "Literature", and Obsidian Timeline blocks show as raw text
+After turning my geography notes into marbles, two of them were labeled "Literature". With no `title:`
+in the frontmatter, the builder uses the note's first `#`/`##` heading, and those two notes start with
+`# Literature` (my class notes put the reading list first). Obsidian shows the filename as the title, so
+I never noticed. Fixed by adding `title:` to both. **Suggestion:** for a note with no `title:`, maybe
+prefer the filename the way Obsidian does, or at least say "title comes from the first heading"
+somewhere a new person will see it.
+
+Separately, my notes use the Obsidian Timeline plugin (` ```timeline ` blocks with `+ date` / `+ title` /
+`+ body` lines). Bloob Haus has no timeline shape, so they render as a raw code block. It worked in
+Obsidian, so I assumed it would work on the site.
+**Update, same day:** built a `timeline` shape (`lib/visualizers/timeline/`) that reads the plugin's
+syntax as-is, so the notes didn't change at all. Following the shape docs was smooth: a code-fence
+shape with a pure parser and renderer, copying `quotes-stack`'s wiring. Four docs to read first
+(~3,300 lines) is a lot for a small shape, though; a one-page "add a code-fence shape" checklist would
+have been enough here.
+
+## 2026-12-16 — floating marbles on my homepage, and the dev server doesn't watch the vault
+Wanted the floating bubbles from leons.bloob.haus instead of plain text links. They're the `collection`
+shape: wrap the links in `:::collection` with `display: marbles` (or `bubbles`). It worked first try
+on my Geography list. The surprise: after saving `index.md`, nothing changed at localhost:8080. The
+`npm run dev:<site>` server watches theme files (and that watcher crashes on Node 18 anyway), but it
+never watches the vault, so every note edit needs a full stop-and-restart. **Suggestion:** say this in
+the onboarding docs, or have dev-local re-run preprocess when a vault file changes. Editing notes and
+seeing them is the main loop for someone building their site.
+
+## 2026-12-16 — switching to `bloob-haus-26` breaks the build because my homepage names melt's layout
+After pulling upstream, I switched `sites/odalys.yaml` from my melt fork to Leon's `bloob-haus-26`
+(used directly, so his theme updates arrive with each pull). The build failed with `You're trying to use
+a layout that does not exist: layouts/home.njk`. My vault's `index.md` has `layout: layouts/home.njk` in
+its frontmatter, which melt provides and bloob-haus-26 doesn't (its `base.njk` draws the homepage itself
+when `page.url == "/"`). So a note in my vault was tied to one theme, and changing themes meant editing
+my notes. **Suggestion:** when a note asks for a layout the theme doesn't have, warn and fall back to the
+theme's default instead of failing the whole build. Also, the docs never said how to switch a site to
+bloob-haus-26, only that it's "the base every haus starts from".
+
 ## 2026-11-19 — attachments fix (PR), and one typo in a note kills the whole build
 Built `features.referenced_attachments_only` (default off) and opened it as a PR. On my vault it
 copies 14 of 239 attachments, exactly the images my published notes show, and 0 links break. It's
