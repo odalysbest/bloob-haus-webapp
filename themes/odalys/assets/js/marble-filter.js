@@ -136,6 +136,7 @@
     });
     var empty = box.querySelector(".mf-empty");
     if (empty) empty.hidden = shown > 0;
+    markLinks();
     // tell anything that lays the page out that what shows has changed
     document.dispatchEvent(new CustomEvent("marble-filter:change"));
   }
@@ -168,17 +169,47 @@
     history.replaceState(null, "", location.pathname + location.search + hash);
   }
 
-  function readHash(scroll) {
-    var m = /^#filter=(.*)$/.exec(location.hash);
-    if (!m) return;
-    state = { kind: "all", tags: [] };
+  // "#filter=discussion,tag:maps" → { kind, tags }
+  function parseFilter(hash) {
+    var m = /^#filter=(.*)$/.exec(hash || "");
+    var out = { kind: "all", tags: [] };
+    if (!m) return out;
     m[1].split(",").map(function (p) { try { return decodeURIComponent(p).toLowerCase(); } catch (e) { return ""; } }).forEach(function (p) {
-      if (p.indexOf("tag:") === 0) state.tags.push(p.slice(4));
-      else if (p === "all" || kinds.indexOf(p) >= 0) state.kind = p;
+      if (p.indexOf("tag:") === 0) out.tags.push(p.slice(4));
+      else if (p === "all" || kinds.indexOf(p) >= 0) out.kind = p;
     });
+    return out;
+  }
+  function same(a, b) {
+    return a.kind === b.kind && a.tags.length === b.tags.length &&
+      a.tags.every(function (t) { return b.tags.indexOf(t) >= 0; });
+  }
+
+  function readHash(scroll) {
+    if (!/^#filter=/.test(location.hash)) return;
+    state = parseFilter(location.hash);
     apply();
     if (scroll) box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  // Links on the page that set the filter (the interests in the bio, "discussion posts", ...):
+  // the one that matches what's showing is marked current, and clicking it again shows everything.
+  function markLinks() {
+    document.querySelectorAll('a[href^="#filter="]').forEach(function (a) {
+      if (same(parseFilter(a.getAttribute("href")), state) && (state.kind !== "all" || state.tags.length)) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#filter="]');
+    if (!a || box.contains(a)) return;
+    e.preventDefault();
+    var wanted = parseFilter(a.getAttribute("href"));
+    state = same(wanted, state) ? { kind: "all", tags: [] } : wanted;
+    apply();
+    writeHash();
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  });
 
   box.addEventListener("click", function (e) {
     var more = e.target.closest(".mf-toggle");

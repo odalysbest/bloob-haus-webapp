@@ -1017,6 +1017,42 @@ section.profile p {
   }
 }
 
+/* no picture in the profile: no empty circle, the words take the whole width */
+section.profile:not(:has(img)) {
+  grid-template-columns: 1fr;
+}
+section.profile:not(:has(img))::before {
+  content: none;
+}
+section.profile:not(:has(img)) > * {
+  grid-column: 1;
+}
+/* the page's title, first thing in the profile */
+section.profile > h1 {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  line-height: 1.15;
+  margin: 0 0 1rem;
+}
+/* interests in the bio that filter the marbles: bold, like small tags */
+section.profile a[href^="#filter=tag:"] {
+  display: inline-block;
+  padding: 0 0.45em;
+  margin: 0.08em 0;
+  border-radius: 999px;
+  color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
+  line-height: 1.5;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+section.profile a[href^="#filter=tag:"]:hover {
+  background: color-mix(in srgb, var(--accent-color) 22%, transparent);
+}
+section.profile a[href^="#filter=tag:"][aria-current="true"] {
+  background: var(--accent-color);
+  color: var(--bg-color);
+}
+
 /* ---------- odalys: filter buttons for the marbles (marble-filter.js) ---------- */
 section.marble-filter:not(.is-ready) {
   display: none;
