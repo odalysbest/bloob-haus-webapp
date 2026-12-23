@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import fs from "fs-extra";
 import os from "os";
 import path from "path";
-import { planExport, syncExport, minimalObsidianConfig, isInside, MARKER } from "../scripts/export-published.js";
+import { execFileSync } from "child_process";
+import { planExport, syncExport, minimalObsidianConfig, isInside, commitAndPush, MARKER } from "../scripts/export-published.js";
 
 let tmp, vault, out;
 const write = (p, s) => fs.outputFile(path.join(vault, p), s);
@@ -74,5 +75,24 @@ describe("syncExport", () => {
     await expect(syncExport(vault, path.join(vault, "export"), ["index.md"])).rejects.toThrow(/outside the vault/);
     expect(isInside(vault, path.join(vault, "a"))).toBe(true);
     expect(isInside(vault, out)).toBe(false);
+  });
+});
+
+describe("commitAndPush", () => {
+  it("commits and pushes changes, and reports when there are none", async () => {
+    const remote = path.join(tmp, "remote.git");
+    const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf-8" });
+    git(tmp, "init", "-q", "--bare", "-b", "main", remote);
+    await syncExport(vault, out, ["index.md"]);
+    git(out, "init", "-q", "-b", "main");
+    git(out, "config", "user.email", "t@example.com");
+    git(out, "config", "user.name", "t");
+    git(out, "remote", "add", "origin", remote);
+    git(out, "commit", "-q", "--allow-empty", "-m", "start");
+    git(out, "push", "-q", "-u", "origin", "main");
+
+    expect(commitAndPush(out)).toBe(true);
+    expect(git(remote, "ls-tree", "-r", "--name-only", "main")).toContain("index.md");
+    expect(commitAndPush(out)).toBe(false);
   });
 });

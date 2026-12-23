@@ -16,14 +16,17 @@
  * has no marker is refused, so the script never deletes from a folder it did not make.
  *
  * Usage:
- *   node scripts/export-published.js --site=odalys "--content=/path/to/vault" [--out=/path] [--dry-run]
+ *   node scripts/export-published.js --site=odalys "--content=/path/to/vault" [--out=/path] [--dry-run] [--push]
  *
  * --out defaults to a folder next to the vault named `<site>-published`.
+ * --push: when the folder is a git repo, commit what changed and push it (the content
+ *   repo the cloud build clones). Skipped on a dry run and when nothing changed.
  */
 
 import fs from "fs-extra";
 import path from "path";
 import { glob } from "glob";
+import { execFileSync } from "child_process";
 import { isMainModule } from "./utils/is-main.js";
 import { loadSiteConfig } from "./utils/config-loader.js";
 import { filterPublishableFiles } from "./utils/publish-filter.js";
@@ -198,6 +201,19 @@ async function removeEmptyDirs(dir, isRoot = true) {
   if (!isRoot && (await fs.readdir(dir)).length === 0) await fs.remove(dir);
 }
 
+/**
+ * Commits everything in `outDir` and pushes it. Returns false when there was nothing to commit.
+ * @param {string} outDir - a git working tree with a remote set up
+ */
+export function commitAndPush(outDir) {
+  const git = (...args) => execFileSync("git", args, { cwd: outDir, encoding: "utf-8" });
+  git("add", "-A");
+  if (git("status", "--porcelain").trim() === "") return false;
+  git("commit", "-q", "-m", `Export ${new Date().toISOString().slice(0, 10)}`);
+  execFileSync("git", ["push", "-q"], { cwd: outDir, stdio: "inherit" });
+  return true;
+}
+
 function argValue(name) {
   const a = process.argv.find((x) => x.startsWith(`--${name}=`));
   return a ? a.slice(name.length + 3) : null;
@@ -213,6 +229,7 @@ async function main() {
   const contentDir = path.resolve(content);
   const outDir = path.resolve(argValue("out") || path.join(path.dirname(contentDir), `${site}-published`));
   const dryRun = process.argv.includes("--dry-run");
+  const push = process.argv.includes("--push");
 
   const siteConfig = await loadSiteConfig(site, { contentDir });
   const plan = await planExport(contentDir, siteConfig);
@@ -236,6 +253,16 @@ async function main() {
   show("Added", res.added);
   show("Changed", res.changed);
   show("Removed", res.removed);
+
+  if (push && !dryRun) {
+    if (!(await fs.pathExists(path.join(outDir, ".git")))) {
+      console.log(`\n--push: ${outDir} is not a git repo yet; nothing uploaded.`);
+    } else if (commitAndPush(outDir)) {
+      console.log(`\nUploaded. The site rebuilds once the fork's deploy runs.`);
+    } else {
+      console.log(`\nNothing changed since the last upload.`);
+    }
+  }
 }
 
 if (isMainModule(import.meta.url)) {
