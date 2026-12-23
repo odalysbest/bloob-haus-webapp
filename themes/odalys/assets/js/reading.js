@@ -30,9 +30,15 @@
       if (/^\s*(figure|fig\.|table)\s*\d+[.:]/i.test(p.textContent)) p.classList.add("read-caption");
     });
 
-    // the lead: the first paragraph of real writing (not tags, not a caption)
+    // the lead: the first paragraph of real writing (not tags, a caption, a quote, a callout, or a
+    // note set wholly in italics like "Note: This was written…")
     var lead = Array.prototype.find.call(body.querySelectorAll("p"), function (p) {
-      return !p.classList.contains("read-caption") && !p.closest(".read-refs") && p.textContent.trim().length > 160;
+      if (p.classList.contains("read-caption") || p.closest(".read-refs, blockquote, .callout")) return false;
+      var text = p.textContent.trim();
+      var italic = Array.prototype.filter.call(p.querySelectorAll("em, i"), function (e) { return e.parentElement === p; })
+        .reduce(function (n, e) { return n + e.textContent.trim().length; }, 0);
+      if (italic >= text.length * 0.9) return false;
+      return text.length > 160;
     });
     if (lead) lead.classList.add("read-lead");
   });
