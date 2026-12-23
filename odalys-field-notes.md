@@ -16,6 +16,8 @@ Newest entries at the top.
 
 ## 2026-12-22
 
+**First successful deploy.** With `CONTENT_REPO_TOKEN` added and the fork pushed (100 commits), "Deploy Odalys" passed in about 1m20s (tests, build, Cloudflare) and odalys.bloob.haus serves the new site. One scare: checking with `curl` returned 403 "Attention Required | Cloudflare", which looks like a broken domain. It was only Cloudflare's bot check on command-line requests; a browser user agent gets 200. Worth a line in the deploy docs so the next person doesn't chase it.
+
 **Content repo created: published notes only.** `odalysbest/odalys-published` (private) now holds the export folder: 15 notes, 7 pictures, settings. `sites/odalys.yaml` points at it. `npm run export:odalys` now copies and uploads in one step (`--push`: commit and push when something changed). Still to do before the first deploy: Odalys creates `CONTENT_REPO_TOKEN` (read-only Contents on that repo) as an Actions secret on the fork, then pushes the fork.
 
 **Adopting the template's settings file safely.** Odalys wanted the template's fuller `_bloob-settings.md` (license CC BY-ND 4.0, AI search off). Pasting it as is would have silently changed the site, because vault settings win over `sites/odalys.yaml`: `theme: bloob-haus-26` would replace the theme, `publish_mode: blocklist` would publish every note not tagged private (235 of them), `url.case: lower` would change every address, and `visualizers: []` would turn visualizers off. I merged it with the site's real values instead and checked by building before and after: the same pages, with only the license line and robots.txt changed. The template might say which lines an existing site must change, or ship them commented out.
