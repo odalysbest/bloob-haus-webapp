@@ -15,12 +15,12 @@
 site:
   url: "https://odalys.bloob.haus"
 
-# Content source — Odalys's own vault repo.
-# TODO: replace <vault-repo> once the vault repo exists. The cloud build clones
-# this with CONTENT_REPO_TOKEN; local dev ignores it entirely and reads the folder
-# passed to --content=.
+# Content source — NOT the whole vault: a private repo holding only the published
+# notes, filled by `npm run export:odalys` (scripts/export-published.js), which copies
+# them out of the vault into ~/Documents/odalys-published and pushes. The cloud build
+# clones this with CONTENT_REPO_TOKEN; local dev ignores it and reads --content=.
 content:
-  repo: "odalysbest/<vault-repo>"
+  repo: "odalysbest/odalys-published"
   branch: "main"
 
 # Theme. My own copy of Leon's bloob-haus-26 in themes/odalys/, to experiment on.
