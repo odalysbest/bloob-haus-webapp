@@ -106,7 +106,20 @@
   addEventListener("resize", function () { clearTimeout(resizeQueued); resizeQueued = setTimeout(size, 150); });
 
   var start = performance.now(), lastDraw = 0;
+  // While a peek is open the light stops (the page behind is blurred, and blurring a moving
+  // background is the costly part); it carries on from the same moment when the peek closes.
+  var html = document.documentElement, paused = false, pausedAt = 0;
+  function peeking() { return html.classList.contains("bh-peeking"); }
+  new MutationObserver(function () {
+    if (paused && !peeking()) {
+      paused = false;
+      start += performance.now() - pausedAt;
+      requestAnimationFrame(frame);
+    }
+  }).observe(html, { attributes: true, attributeFilter: ["class"] });
+
   function frame(now) {
+    if (peeking()) { paused = true; pausedAt = now; return; }
     requestAnimationFrame(frame); // the browser pauses this by itself in a hidden tab
     if (now - lastDraw < 1000 / FPS) return;
     lastDraw = now;

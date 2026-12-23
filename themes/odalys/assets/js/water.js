@@ -164,7 +164,8 @@
 
   var running = false;
   function frame() {
-    if (document.hidden) { running = false; return; }
+    // a hidden tab, or a peek open over the page: sleep (the next touch wakes it)
+    if (document.hidden || document.documentElement.classList.contains("bh-peeking")) { running = false; return; }
     var energy = step();
     upload();
     gl.clear(gl.COLOR_BUFFER_BIT);
