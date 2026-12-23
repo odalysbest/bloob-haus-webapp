@@ -16,6 +16,8 @@ Newest entries at the top.
 
 ## 2026-12-22
 
+**Didn't want the whole vault on GitHub.** Learning that publishing (Model 2) means pushing the *entire* Obsidian vault to a GitHub repo, private notes included, Odalys balked: "not the biggest fan that all my notes go into a vault." The publish filter keeps private notes off the website, but not off GitHub, and the docs don't offer a way around that. What they wanted: the filter runs on their own computer, and only the published notes (plus the pictures those notes use) go up. The pieces already exist (`filterPublishableFiles`, `selectReferencedAttachments`), so a "copy only what's published into the content repo" step would serve anyone who keeps a private vault.
+
 **Vault template arrived after the vault.** Leon shared `LSanten/bloob-haus-vault-template` (a `.gitignore`, a `_bloob-settings.md` with every setting at its default, a `_bloob-shapes.md`). Odalys already had a working vault, so the question was "is this relevant to me?" It is partly: the `.gitignore` is exactly what's needed to put the vault on GitHub, and the settings file is a handy list of options (license, ai, show_in_search). But the template puts `subdomain`, `repo` and `theme` in the vault's settings, while this fork keeps them in `sites/odalys.yaml`, and it has nothing about deploying. A line in its README saying "already have a vault? copy the .gitignore, read the settings for ideas, you don't need to start over" would have answered it.
 
 ## 2026-12-22 — I edited the built `_site/index.html` by mistake and lost the edit
