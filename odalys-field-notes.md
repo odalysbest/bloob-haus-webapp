@@ -14,6 +14,10 @@ Newest entries at the top.
 
 ---
 
+## 2026-12-22
+
+**Vault template arrived after the vault.** Leon shared `LSanten/bloob-haus-vault-template` (a `.gitignore`, a `_bloob-settings.md` with every setting at its default, a `_bloob-shapes.md`). Odalys already had a working vault, so the question was "is this relevant to me?" It is partly: the `.gitignore` is exactly what's needed to put the vault on GitHub, and the settings file is a handy list of options (license, ai, show_in_search). But the template puts `subdomain`, `repo` and `theme` in the vault's settings, while this fork keeps them in `sites/odalys.yaml`, and it has nothing about deploying. A line in its README saying "already have a vault? copy the .gitignore, read the settings for ideas, you don't need to start over" would have answered it.
+
 ## 2026-12-22 — I edited the built `_site/index.html` by mistake and lost the edit
 I added a paragraph with `vim index.html` in the repo, i.e. to the built page, not to my vault's
 `index.md`. The next rebuild (and a cleanup that deleted `_site/`) wiped it; nothing kept a copy (`_site/`
