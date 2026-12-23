@@ -1289,9 +1289,20 @@ html[data-reading="spacious"] .article-body {
   margin-left: auto;
   margin-right: auto;
 }
-html[data-reading="spacious"] .article-body p,
+html[data-reading="spacious"] .article-body p {
+  margin-top: 0;
+  margin-bottom: 1.1em;
+}
+/* list items sit closer than paragraphs, so a list still reads as one list */
 html[data-reading="spacious"] .article-body li {
   margin-top: 0;
+  margin-bottom: 0.35em;
+}
+html[data-reading="spacious"] .article-body li > p {
+  margin-bottom: 0.35em;
+}
+html[data-reading="spacious"] .article-body ul,
+html[data-reading="spacious"] .article-body ol {
   margin-bottom: 1.1em;
 }
 html[data-reading="spacious"] .article-body strong {
