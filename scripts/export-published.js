@@ -21,6 +21,10 @@
  * --out defaults to a folder next to the vault named `<site>-published`.
  * --push: when the folder is a git repo, commit what changed and push it (the content
  *   repo the cloud build clones). Skipped on a dry run and when nothing changed.
+ * --deploy=<owner/repo>:<workflow file>: after an upload, start that GitHub Actions workflow
+ *   (e.g. odalysbest/bloob-haus-webapp:deploy-odalys.yml) with the GitHub CLI, using the
+ *   computer's own `gh` login, so no extra token is needed. The repo is always named in full:
+ *   in a fork, `gh` could otherwise pick the upstream repo.
  */
 
 import fs from "fs-extra";
@@ -214,6 +218,23 @@ export function commitAndPush(outDir) {
   return true;
 }
 
+/**
+ * Reads `--deploy=owner/repo:workflow.yml`.
+ * @param {string|null} value
+ * @returns {{ repo: string, workflow: string } | null}
+ */
+export function parseDeployTarget(value) {
+  if (!value) return null;
+  const m = /^([\w.-]+\/[\w.-]+):([\w.-]+\.ya?ml)$/.exec(value.trim());
+  if (!m) throw new Error(`--deploy must look like owner/repo:workflow.yml, got "${value}"`);
+  return { repo: m[1], workflow: m[2] };
+}
+
+/** Starts a workflow run with the GitHub CLI. */
+export function startDeploy({ repo, workflow }) {
+  execFileSync("gh", ["workflow", "run", workflow, "-R", repo, "--ref", "main"], { stdio: "inherit" });
+}
+
 function argValue(name) {
   const a = process.argv.find((x) => x.startsWith(`--${name}=`));
   return a ? a.slice(name.length + 3) : null;
@@ -230,6 +251,7 @@ async function main() {
   const outDir = path.resolve(argValue("out") || path.join(path.dirname(contentDir), `${site}-published`));
   const dryRun = process.argv.includes("--dry-run");
   const push = process.argv.includes("--push");
+  const deploy = parseDeployTarget(argValue("deploy"));
 
   const siteConfig = await loadSiteConfig(site, { contentDir });
   const plan = await planExport(contentDir, siteConfig);
@@ -258,7 +280,13 @@ async function main() {
     if (!(await fs.pathExists(path.join(outDir, ".git")))) {
       console.log(`\n--push: ${outDir} is not a git repo yet; nothing uploaded.`);
     } else if (commitAndPush(outDir)) {
-      console.log(`\nUploaded. The site rebuilds once the fork's deploy runs.`);
+      if (deploy) {
+        startDeploy(deploy);
+        console.log(`\nUploaded, and started ${deploy.workflow} on ${deploy.repo}.`);
+        console.log(`The site is live in about 2 minutes: https://github.com/${deploy.repo}/actions`);
+      } else {
+        console.log(`\nUploaded. The site rebuilds once the fork's deploy runs.`);
+      }
     } else {
       console.log(`\nNothing changed since the last upload.`);
     }

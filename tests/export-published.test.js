@@ -3,7 +3,7 @@ import fs from "fs-extra";
 import os from "os";
 import path from "path";
 import { execFileSync } from "child_process";
-import { planExport, syncExport, minimalObsidianConfig, isInside, commitAndPush, MARKER } from "../scripts/export-published.js";
+import { planExport, syncExport, minimalObsidianConfig, isInside, commitAndPush, parseDeployTarget, MARKER } from "../scripts/export-published.js";
 
 let tmp, vault, out;
 const write = (p, s) => fs.outputFile(path.join(vault, p), s);
@@ -94,5 +94,17 @@ describe("commitAndPush", () => {
     expect(commitAndPush(out)).toBe(true);
     expect(git(remote, "ls-tree", "-r", "--name-only", "main")).toContain("index.md");
     expect(commitAndPush(out)).toBe(false);
+  });
+});
+
+describe("parseDeployTarget", () => {
+  it("reads owner/repo:workflow and rejects anything else", () => {
+    expect(parseDeployTarget("odalysbest/bloob-haus-webapp:deploy-odalys.yml")).toEqual({
+      repo: "odalysbest/bloob-haus-webapp",
+      workflow: "deploy-odalys.yml",
+    });
+    expect(parseDeployTarget(null)).toBe(null);
+    expect(() => parseDeployTarget("deploy-odalys.yml")).toThrow(/owner\/repo:workflow/);
+    expect(() => parseDeployTarget("odalysbest/x:run me")).toThrow();
   });
 });
