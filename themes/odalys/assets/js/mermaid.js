@@ -23,7 +23,14 @@
   function load() {
     if (loading) return loading;
     loading = import(MERMAID).then(function (mod) {
-      var mermaid = mod.default;
+      setup(mod.default);
+      return mod.default;
+    });
+    return loading;
+  }
+
+  // Mermaid writes the theme's colours into each drawing, so day and night each need their own.
+  function setup(mermaid) {
       var accent = token("--accent-color", "#8a4b23");
       mermaid.initialize({
         startOnLoad: false,
@@ -47,9 +54,6 @@
           ".edgeLabel p, .edgeLabel span { padding: 1px 5px; border-radius: 6px; }" +
           ".flowchart-link { stroke-width: 1.6px; }",
       });
-      return mermaid;
-    });
-    return loading;
   }
 
   // A left-to-right (or right-to-left) flowchart, turned to run top to bottom.
@@ -58,6 +62,7 @@
     return m ? source.replace(m[0], m[1] + "TB") : null;
   }
 
+  var figures = [];
   function draw(code) {
     if (code.dataset.mermaid) return;
     code.dataset.mermaid = "queued";
@@ -69,8 +74,21 @@
       fig.innerHTML = '<div class="mermaid-figure__chart"></div>' +
         '<button type="button" class="mermaid-figure__full">View full size</button>';
       pre.replaceWith(fig);
+      fig.querySelector(".mermaid-figure__full").addEventListener("click", function () { openFull(fig); });
+      fig.source = source;
+      figures.push(fig);
+      return paint(mermaid, fig);
+    }).catch(function (e) {
+      code.dataset.mermaid = "failed";
+      console.warn("[mermaid] could not draw the diagram, leaving it as text:", e && e.message);
+    });
+  }
+
+  function paint(mermaid, fig) {
+      var source = fig.source;
       var chart = fig.querySelector(".mermaid-figure__chart");
       var room = chart.clientWidth || fig.clientWidth || 600;
+      fig.wideSvg = null;
 
       function render(src) {
         return mermaid.render("bh-mermaid-" + (++count), src).then(function (out) {
@@ -87,14 +105,23 @@
           return render(alt);
         }
         return svg;
-      }).then(function () {
-        fig.querySelector(".mermaid-figure__full").addEventListener("click", function () { openFull(fig); });
       });
-    }).catch(function (e) {
-      code.dataset.mermaid = "failed";
-      console.warn("[mermaid] could not draw the diagram, leaving it as text:", e && e.message);
-    });
   }
+
+  // day ⇄ night: set Mermaid up with the new colours and redraw every diagram
+  var redrawQueued = 0;
+  function redraw() {
+    clearTimeout(redrawQueued);
+    redrawQueued = setTimeout(function () {
+      if (!loading || !figures.length) return;
+      loading.then(function (mermaid) {
+        setup(mermaid);
+        figures.forEach(function (fig) { if (fig.isConnected) paint(mermaid, fig); });
+      });
+    }, 80);
+  }
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-sky"] });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw);
 
   // the diagram at its own size, above everything (also above a peek)
   function openFull(fig) {
