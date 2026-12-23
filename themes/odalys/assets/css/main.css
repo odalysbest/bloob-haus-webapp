@@ -1214,18 +1214,34 @@ section.marble-filter {
 
 /* ---------- odalys: Mermaid diagrams (mermaid.js) ---------- */
 .mermaid-figure {
-  margin: var(--spacing-md) 0 0.5rem;
-  cursor: zoom-in;
-  padding: var(--spacing-sm);
-  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  position: relative;
+  margin: var(--spacing-md) 0 0.6rem;
+  padding: 1.25rem 1rem 1rem;
+  background: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
-  overflow-x: auto;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--text-color) 10%, transparent);
   text-align: center;
 }
-.mermaid-figure svg {
+.mermaid-figure__chart svg {
   max-width: 100%;
   height: auto;
+}
+.mermaid-figure__full {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-color) 30%, transparent);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  cursor: zoom-in;
+}
+.mermaid-figure__full:hover {
+  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
 }
 /* a diagram opened full size: click it (or press Esc) to close */
 .mermaid-zoom {
