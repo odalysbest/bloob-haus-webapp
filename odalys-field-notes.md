@@ -14,6 +14,10 @@ Newest entries at the top.
 
 ---
 
+## 2026-12-23
+
+**Short marble names, full page titles.** Odalys wanted shorter names on marbles while each page keeps its long title. It already exists, but took digging to find: a label in the collection list (`[[Long Note|Short]]`) only wins over the page's title when the block also says `titles: link`. Without that line the label is silently ignored, which is confusing because Obsidian shows the label everywhere. Tested on a copy: the marble reads "Ontologies & Methods", the page keeps "Ontologies, Epistemologies, and Methods - Quantitative, Qualitative, and Geospatial".
+
 ## 2026-12-22
 
 **Automatic rebuild without a second token.** The docs' route to "push notes → site rebuilds" is a workflow in the content repo plus a `WEBAPP_TRIGGER_TOKEN`. Because the export runs on Odalys's own computer, it can start the deploy itself instead: `export:odalys` now ends with `gh workflow run deploy-odalys.yml -R odalysbest/bloob-haus-webapp` using the computer's existing `gh` login (`--deploy=` in export-published.js). One less token to make and rotate. The repo is named in full because in a fork `gh` may default to the upstream repo.
