@@ -1,0 +1,246 @@
+/**
+ * Export Published
+ * Copies only what a site publishes out of a private vault, into a separate folder
+ * that can be pushed to GitHub as the site's content repo. The private notes never
+ * leave the computer.
+ *
+ * What lands in the folder:
+ *   - every note the publish filter passes (the same filter the build uses)
+ *   - the vault's `_bloob-*.md` settings files
+ *   - the attachments those files name (the same rule as features.referenced_attachments_only)
+ *   - `.obsidian/app.json` with only the two keys the builder reads
+ *   - `.bloob/` (builder settings, e.g. graph.yaml), when the vault has one
+ *
+ * The folder is kept in step: files that are no longer published are removed. A marker
+ * file (.bloob-export) is written on the first run, and a folder that is not empty and
+ * has no marker is refused, so the script never deletes from a folder it did not make.
+ *
+ * Usage:
+ *   node scripts/export-published.js --site=odalys "--content=/path/to/vault" [--out=/path] [--dry-run]
+ *
+ * --out defaults to a folder next to the vault named `<site>-published`.
+ */
+
+import fs from "fs-extra";
+import path from "path";
+import { glob } from "glob";
+import { isMainModule } from "./utils/is-main.js";
+import { loadSiteConfig } from "./utils/config-loader.js";
+import { filterPublishableFiles } from "./utils/publish-filter.js";
+import { selectReferencedAttachments } from "./utils/attachment-resolver.js";
+
+export const MARKER = ".bloob-export";
+
+/** Extensions the build copies as attachments (keep in step with copyAttachments). */
+export const ATTACHMENT_EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "svg", "pdf", "html", "mp4", "webm"];
+
+/** Files in the export folder the sync leaves alone. */
+const KEEP = new Set([MARKER, ".gitignore", "README.md"]);
+const KEEP_DIRS = [".git/", ".github/"];
+
+const GITIGNORE = `.obsidian/workspace*.json\n.trash/\n.DS_Store\n`;
+
+const toPosix = (p) => p.split(path.sep).join("/");
+
+/**
+ * Is `child` the same as or inside `parent`?
+ * @param {string} parent
+ * @param {string} child
+ */
+export function isInside(parent, child) {
+  const rel = path.relative(path.resolve(parent), path.resolve(child));
+  return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+}
+
+/**
+ * The publish options the build derives from the site config (see preprocess-content.js).
+ * @param {Object} siteConfig
+ */
+export function publishOptionsFrom(siteConfig) {
+  const c = siteConfig.content || {};
+  return {
+    ...(c.publish_mode && { publishMode: c.publish_mode }),
+    ...(c.blocklist_tag && { blocklistTag: c.blocklist_tag }),
+    ...(c.exclude_files && { excludeFiles: c.exclude_files }),
+    ...(c.status_field && { statusField: c.status_field }),
+    ...(c.publish_by_default !== undefined && { publishByDefault: c.publish_by_default }),
+  };
+}
+
+/**
+ * Works out which vault files belong in the export. Reads the vault; writes nothing.
+ * @param {string} contentDir - the vault
+ * @param {Object} siteConfig
+ * @returns {Promise<{ notes: string[], settings: string[], attachments: string[], extras: string[], excludedCount: number }>}
+ *   vault-relative posix paths
+ */
+export async function planExport(contentDir, siteConfig) {
+  // The filter logs every private note's name; keep that out of the summary.
+  const log = console.log;
+  console.log = () => {};
+  let result;
+  try {
+    result = await filterPublishableFiles(contentDir, publishOptionsFrom(siteConfig));
+  } finally {
+    console.log = log;
+  }
+  const notes = result.published.map((f) => toPosix(f.relativePath)).sort();
+
+  const settings = (await glob("_bloob-*.md", { cwd: contentDir, nodir: true })).map(toPosix).sort();
+
+  const corpusParts = [JSON.stringify(siteConfig)];
+  for (const f of [...notes, ...settings]) corpusParts.push(await fs.readFile(path.join(contentDir, f), "utf-8"));
+  const allAttachments = (
+    await glob(`**/*.{${ATTACHMENT_EXTENSIONS.join(",")}}`, {
+      cwd: contentDir,
+      nodir: true,
+      ignore: [".obsidian/**", "node_modules/**", ".git/**", ".trash/**"],
+    })
+  ).map(toPosix);
+  const attachments = selectReferencedAttachments(allAttachments, corpusParts.join("\n"), {
+    readText: (f) => fs.readFileSync(path.join(contentDir, f), "utf-8"),
+  }).sort();
+
+  const extras = (await glob(".bloob/**", { cwd: contentDir, nodir: true, dot: true })).map(toPosix).sort();
+
+  return { notes, settings, attachments, extras, excludedCount: result.excluded.length };
+}
+
+/**
+ * The builder reads only these keys of .obsidian/app.json; the rest is personal.
+ * @param {string} contentDir
+ */
+export async function minimalObsidianConfig(contentDir) {
+  const p = path.join(contentDir, ".obsidian", "app.json");
+  if (!(await fs.pathExists(p))) return null;
+  let cfg = {};
+  try {
+    cfg = await fs.readJson(p);
+  } catch {
+    return null;
+  }
+  const out = {};
+  if (cfg.attachmentFolderPath !== undefined) out.attachmentFolderPath = cfg.attachmentFolderPath;
+  if (cfg.useMarkdownLinks !== undefined) out.useMarkdownLinks = cfg.useMarkdownLinks;
+  return JSON.stringify(out, null, 2) + "\n";
+}
+
+/**
+ * Brings `outDir` in step with the plan: copies new and changed files, removes ones that
+ * are no longer published. With dryRun, only reports.
+ * @param {string} contentDir
+ * @param {string} outDir
+ * @param {string[]} files - vault-relative posix paths to copy as they are
+ * @param {{ generated?: Record<string,string>, dryRun?: boolean }} [options]
+ *   generated: export-relative path → text, written instead of copied
+ * @returns {Promise<{ added: string[], changed: string[], removed: string[], unchanged: number }>}
+ */
+export async function syncExport(contentDir, outDir, files, { generated = {}, dryRun = false } = {}) {
+  if (isInside(contentDir, outDir) || isInside(outDir, contentDir)) {
+    throw new Error(`The export folder must be outside the vault (and not contain it): ${outDir}`);
+  }
+  if (await fs.pathExists(outDir)) {
+    const entries = (await fs.readdir(outDir)).filter((e) => e !== ".git");
+    if (entries.length > 0 && !(await fs.pathExists(path.join(outDir, MARKER)))) {
+      throw new Error(
+        `${outDir} is not empty and was not made by this script (no ${MARKER} file). ` +
+          `Pick an empty or new folder.`,
+      );
+    }
+  }
+
+  const wanted = new Map(); // export path → { from?: abs, text?: string }
+  for (const f of files) wanted.set(f, { from: path.join(contentDir, f) });
+  for (const [p, text] of Object.entries(generated)) wanted.set(p, { text });
+
+  const existing = (await fs.pathExists(outDir))
+    ? (await glob("**/*", { cwd: outDir, nodir: true, dot: true })).map(toPosix)
+    : [];
+
+  const added = [];
+  const changed = [];
+  let unchanged = 0;
+  for (const [rel, src] of wanted) {
+    const dest = path.join(outDir, rel);
+    const next = src.text !== undefined ? Buffer.from(src.text) : await fs.readFile(src.from);
+    if (await fs.pathExists(dest)) {
+      const cur = await fs.readFile(dest);
+      if (cur.equals(next)) {
+        unchanged++;
+        continue;
+      }
+      changed.push(rel);
+    } else {
+      added.push(rel);
+    }
+    if (!dryRun) {
+      await fs.ensureDir(path.dirname(dest));
+      await fs.writeFile(dest, next);
+    }
+  }
+
+  const removed = existing.filter(
+    (rel) => !wanted.has(rel) && !KEEP.has(rel) && !KEEP_DIRS.some((d) => rel.startsWith(d)),
+  );
+  if (!dryRun) {
+    for (const rel of removed) await fs.remove(path.join(outDir, rel));
+    await removeEmptyDirs(outDir);
+    await fs.writeFile(path.join(outDir, MARKER), "Made by bloob-haus-webapp scripts/export-published.js. Files here are replaced on every export.\n");
+    if (!(await fs.pathExists(path.join(outDir, ".gitignore")))) await fs.writeFile(path.join(outDir, ".gitignore"), GITIGNORE);
+  }
+  return { added: added.sort(), changed: changed.sort(), removed: removed.sort(), unchanged };
+}
+
+async function removeEmptyDirs(dir, isRoot = true) {
+  for (const e of await fs.readdir(dir, { withFileTypes: true })) {
+    if (e.isDirectory() && e.name !== ".git") await removeEmptyDirs(path.join(dir, e.name), false);
+  }
+  if (!isRoot && (await fs.readdir(dir)).length === 0) await fs.remove(dir);
+}
+
+function argValue(name) {
+  const a = process.argv.find((x) => x.startsWith(`--${name}=`));
+  return a ? a.slice(name.length + 3) : null;
+}
+
+async function main() {
+  const site = argValue("site");
+  const content = argValue("content");
+  if (!site || !content) {
+    console.error('Usage: node scripts/export-published.js --site=<name> "--content=<vault path>" [--out=<path>] [--dry-run]');
+    process.exit(1);
+  }
+  const contentDir = path.resolve(content);
+  const outDir = path.resolve(argValue("out") || path.join(path.dirname(contentDir), `${site}-published`));
+  const dryRun = process.argv.includes("--dry-run");
+
+  const siteConfig = await loadSiteConfig(site, { contentDir });
+  const plan = await planExport(contentDir, siteConfig);
+  const appJson = await minimalObsidianConfig(contentDir);
+  const generated = appJson ? { ".obsidian/app.json": appJson } : {};
+  const files = [...plan.notes, ...plan.settings, ...plan.attachments, ...plan.extras];
+
+  const res = await syncExport(contentDir, outDir, files, { generated, dryRun });
+
+  console.log(`\nExport ${dryRun ? "(dry run, nothing written) " : ""}→ ${outDir}`);
+  console.log(`  Notes published:   ${plan.notes.length}   (kept private: ${plan.excludedCount})`);
+  console.log(`  Settings files:    ${plan.settings.length}`);
+  console.log(`  Attachments used:  ${plan.attachments.length}`);
+  if (plan.extras.length) console.log(`  .bloob files:      ${plan.extras.length}`);
+  console.log(`  Added ${res.added.length}, changed ${res.changed.length}, removed ${res.removed.length}, unchanged ${res.unchanged}`);
+  const show = (label, list) => {
+    if (!list.length) return;
+    console.log(`\n${label}:`);
+    for (const f of list) console.log(`  ${f}`);
+  };
+  show("Added", res.added);
+  show("Changed", res.changed);
+  show("Removed", res.removed);
+}
+
+if (isMainModule(import.meta.url)) {
+  main().catch((err) => {
+    console.error(`\n[export] ${err.message}`);
+    process.exit(1);
+  });
+}
