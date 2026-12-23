@@ -14,6 +14,13 @@ Newest entries at the top.
 
 ---
 
+## 2026-12-22 — I edited the built `_site/index.html` by mistake and lost the edit
+I added a paragraph with `vim index.html` in the repo, i.e. to the built page, not to my vault's
+`index.md`. The next rebuild (and a cleanup that deleted `_site/`) wiped it; nothing kept a copy (`_site/`
+is gitignored). Easy to retype, but easy to fall into. **Suggestion:** the builder could put a comment at
+the top of every generated file, e.g. `<!-- built from index.md in your vault: edit that, not this -->`,
+and the onboarding docs could say plainly that `_site/` and `src-*/` are throwaway.
+
 ## 2026-12-22 — "why are pages in the graph that aren't on my homepage?"
 The graph view showed notes I didn't think were published. Three separate things were going on:
 1. **A stale dev build.** I had already set six notes to `publish: false`, but the running dev server
