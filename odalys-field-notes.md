@@ -16,6 +16,10 @@ Newest entries at the top.
 
 ## 2026-12-22
 
+**Automatic rebuild without a second token.** The docs' route to "push notes → site rebuilds" is a workflow in the content repo plus a `WEBAPP_TRIGGER_TOKEN`. Because the export runs on Odalys's own computer, it can start the deploy itself instead: `export:odalys` now ends with `gh workflow run deploy-odalys.yml -R odalysbest/bloob-haus-webapp` using the computer's existing `gh` login (`--deploy=` in export-published.js). One less token to make and rotate. The repo is named in full because in a fork `gh` may default to the upstream repo.
+
+**Lily pads looked square on phones.** That was my earlier choice: on narrow screens pads used a squarer curve so rows stayed wide. Now each pad starts as an oval and squares off only as far as needed to stay under 1.5x as tall as wide. The one-to-two-marble pads are round; Geography (8 marbles, two per row at phone width) still becomes a long, softly squared leaf, because a narrow screen can't fit it any other way.
+
 **First successful deploy.** With `CONTENT_REPO_TOKEN` added and the fork pushed (100 commits), "Deploy Odalys" passed in about 1m20s (tests, build, Cloudflare) and odalys.bloob.haus serves the new site. One scare: checking with `curl` returned 403 "Attention Required | Cloudflare", which looks like a broken domain. It was only Cloudflare's bot check on command-line requests; a browser user agent gets 200. Worth a line in the deploy docs so the next person doesn't chase it.
 
 **Content repo created: published notes only.** `odalysbest/odalys-published` (private) now holds the export folder: 15 notes, 7 pictures, settings. `sites/odalys.yaml` points at it. `npm run export:odalys` now copies and uploads in one step (`--push`: commit and push when something changed). Still to do before the first deploy: Odalys creates `CONTENT_REPO_TOKEN` (read-only Contents on that repo) as an Actions secret on the fork, then pushes the fork.
