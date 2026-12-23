@@ -695,6 +695,14 @@ No theme-specific page-level settings beyond the universal contract.
 | `date_updated_text` | string | `Updated on` | `layouts/page.njk` | Custom label for the updated-date pill. |
 | `subtitle` | string | — | `layouts/home.njk` | Homepage tagline under the logo. Falls back to `site.description` from `_bloob-settings.md`. The homepage `title:` also feeds the tab/og title (preferred over `site.title` on `/`). |
 
+## odalys
+
+#### Per-Page Frontmatter
+
+| Setting | Type | Default | Scope | Description |
+|---------|------|---------|-------|-------------|
+| `reading` | string | — | `layouts/base.njk` → `html[data-reading]`, `assets/js/reading.js`, `main.css` | `spacious`: a roomier reading design for long writing. Larger type at a comfortable line length on a wider sheet, top-level sections on alternating soft panels, accent headings, a lead paragraph with a drop cap, quotes as callouts, bold in the accent colour, "Figure 1." captions and References set apart. Only the design changes, never the text. |
+
 ---
 
 ## Adding a New Setting or Capability
