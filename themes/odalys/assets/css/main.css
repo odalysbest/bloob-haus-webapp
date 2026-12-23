@@ -1424,3 +1424,22 @@ section.marble-filter {
     scroll-behavior: smooth;
   }
 }
+
+/* Touch screens: no flash of the browser's tap highlight (a see-through blue box on Android)
+   when a finger lands on a marble or a pad to scroll. Keyboard focus keeps its own outline
+   (.room-object:focus-visible above). And the marble's shadow as a box-shadow that follows the
+   circle: a drop-shadow filter is painted as its own square layer, whose edge can show faintly
+   while a phone scrolls. Desktop keeps the drop-shadow. */
+@media (hover: none) {
+  .room-object,
+  .room-object a,
+  .lily-pad,
+  .lily-pad a,
+  .marble-filter button {
+    -webkit-tap-highlight-color: transparent;
+  }
+  .room-object__glass {
+    filter: none;
+    box-shadow: -4px 10px 16px -4px var(--object-shadow);
+  }
+}

@@ -16,6 +16,8 @@ Newest entries at the top.
 
 ## 2026-12-23
 
+**A faint box around marbles while scrolling on a phone.** Not reproducible on a computer. Two likely causes, both fixed for touch screens only (`@media (hover: none)` in the theme): Android's default tap highlight (Chrome paints a 40% blue box over a link as soon as a finger lands on it, even to scroll; nothing in the theme turned it off), and the marble's `filter: drop-shadow`, which phones draw as a square layer whose edge can show while scrolling. Leon's shared marble styles already drop that filter on small screens, which hints he met it too. The shadow is now a round box-shadow on touch screens; it looks the same. Shared shapes might want `-webkit-tap-highlight-color: transparent` on their links by default.
+
 **Short marble names, full page titles.** Odalys wanted shorter names on marbles while each page keeps its long title. It already exists, but took digging to find: a label in the collection list (`[[Long Note|Short]]`) only wins over the page's title when the block also says `titles: link`. Without that line the label is silently ignored, which is confusing because Obsidian shows the label everywhere. Tested on a copy: the marble reads "Ontologies & Methods", the page keeps "Ontologies, Epistemologies, and Methods - Quantitative, Qualitative, and Geospatial".
 
 ## 2026-12-22
