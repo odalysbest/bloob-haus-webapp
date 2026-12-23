@@ -25,7 +25,13 @@
   var NOTCH = 0.16;        // half-width of the notch, in radians
   var SIDE_REACH = 1.0;    // how far round to the sides pads may curve, in radians from straight down
 
-  var ROUND = 2;           // pad shape: 2 = an ellipse; on phones 4, squarer, so its rows stay wide
+  var ROUND = 2;           // pad shape: 2 = an ellipse, higher = squarer (4 is a rounded square)
+  // On phones a pad can't grow wider than the screen, so a pad with many marbles, kept an
+  // ellipse, grows into a long surfboard. Each pad starts as an ellipse and squares off only
+  // as far as it takes to stay under TALL times as tall as it is wide.
+  var NARROW_ROUNDS = [2, 2.5, 3, 3.5];
+  var TALL = 1.5;
+  var narrowNow = false;
 
   var filter = main.querySelector(":scope > section.marble-filter");
   var field, center, pads = [];
@@ -96,7 +102,7 @@
   }
   // points round the outline, as [x, y] relative to the pad's centre
   function outline(pad, rx, ry, step) {
-    var pts = [], n = pad.shape.notch, e = 2 / ROUND;
+    var pts = [], n = pad.shape.notch, e = 2 / pad.round;
     for (var t = 0; t < Math.PI * 2; t += step) {
       var d = Math.atan2(Math.sin(t - n), Math.cos(t - n));
       // the notch: a V cut in toward the middle, a little under a third of the way
@@ -110,7 +116,7 @@
   // veins: gentle curves from the middle out toward the edge, leaving the notch clear
   function veins(pad, w, h) {
     var rand = seeded(pad.heading.textContent + "veins");
-    var n = 11, d = "", e = 2 / ROUND;
+    var n = 11, d = "", e = 2 / pad.round;
     for (var i = 0; i < n; i++) {
       var t = pad.shape.notch + Math.PI / n + (i / n) * Math.PI * 2;
       var off = Math.atan2(Math.sin(t - pad.shape.notch), Math.cos(t - pad.shape.notch));
@@ -135,14 +141,25 @@
     var slotW = items.reduce(function (m, el) { return Math.max(m, el.offsetWidth); }, 0);
 
     // grow the pad until every marble fits in rows inside it (an ellipse once it can't get wider)
-    var rx = Math.min(maxRx, Math.max(130, Math.sqrt(items.length) * 95)), ry = rx;
-    for (var tries = 0; tries < 200; tries++) {
-      var plan = rows(items.length, rx, ry, hw, hh, slotW, slotH);
-      if (plan) break;
-      if (rx < maxRx) rx = Math.min(maxRx, rx + 10);
-      ry += 10;
+    function grow() {
+      var rx = Math.min(maxRx, Math.max(130, Math.sqrt(items.length) * 95)), ry = rx;
+      for (var tries = 0; tries < 200; tries++) {
+        var plan = rows(items.length, rx, ry, hw, hh, slotW, slotH);
+        if (plan) return { rx: rx, ry: ry, plan: plan };
+        if (rx < maxRx) rx = Math.min(maxRx, rx + 10);
+        ry += 10;
+      }
+      return null;
     }
-    if (!plan) return false;
+    var fit = null;
+    (narrowNow ? NARROW_ROUNDS : [2]).some(function (r) {
+      ROUND = r;
+      fit = grow();
+      return fit && fit.ry <= TALL * fit.rx;
+    });
+    if (!fit) return false;
+    pad.round = ROUND;
+    var rx = fit.rx, ry = fit.ry, plan = fit.plan;
     pad.rx = rx + PAD_IN; pad.ry = ry + PAD_IN;
     var w = pad.rx * 2 * 1.08, h = pad.ry * 2 * 1.08;
     pad.w = w; pad.h = h;
@@ -209,7 +226,7 @@
     var W = field.clientWidth;
     var narrow = W < 760;
     field.classList.toggle("is-narrow", narrow);
-    ROUND = narrow ? 4 : 2;
+    narrowNow = narrow;
     var maxRx = Math.max(110, W / 2 - EDGE - PAD_IN - 8);
 
     // Show every pad before measuring: a pad hidden by the last filter would measure its marbles
