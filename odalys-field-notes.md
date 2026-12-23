@@ -14,6 +14,20 @@ Newest entries at the top.
 
 ---
 
+## 2026-12-22 — "why are pages in the graph that aren't on my homepage?"
+The graph view showed notes I didn't think were published. Three separate things were going on:
+1. **A stale dev build.** I had already set six notes to `publish: false`, but the running dev server
+   doesn't watch the vault, so it kept showing the old build until a restart.
+2. **One note really was published** (`publish: true`, not on the homepage). `publish: true` gives a note
+   its own page and graph node whether or not anything links to it; the homepage is just one page.
+3. **Leftovers in the build folders.** `src-odalys/` keeps empty folders from older builds, and each
+   still gets a generated folder page named after the folder (a private folder's name, on the site);
+   `_site/` is never emptied, so July's pages were still there. A clean build (delete both) shows none
+   of it, so a fresh deploy is fine, but locally it looked like a leak.
+Also turned off `features.magic_machines`: Leon's tools were served at `/magic-machine/*` by default.
+**Suggestions:** the dev server could clear `src-*/` and `_site/` at start; and a "what will be
+published" list (pages, folder pages, tags, tools) printed at build time would have answered this at once.
+
 ## 2026-12-22 — lily pads, take two: below the profile, as real leaves
 Moved the pads below the profile (biggest straight below, the rest curving out to the sides) and drew
 them as leaves instead of dashed outlines: an SVG radial gradient, veins, a rim, a sheen and a blurred
